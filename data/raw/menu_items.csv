@@ -1,0 +1,17 @@
+item_id,item_name,category,list_price,launch_date,seasonal_window
+I01,Small Build Your Own Pizza,Build Your Own Pizza,11.99,,
+I02,Medium Build Your Own Pizza,Build Your Own Pizza,14.99,,
+I03,Large Build Your Own Pizza,Build Your Own Pizza,17.99,,
+I04,X-Large Build Your Own Pizza,Build Your Own Pizza,20.99,,
+I05,Supreme Pizza (Large),Specialty Pizza,21.99,,
+I06,Build Your Own Calzone,Calzone,12.99,,
+I07,Large Greek Salad,Salad,10.99,,
+I08,Small Cheese Bread,Sides,6.99,,
+I09,"12"" GF Cauliflower Crust - Build Your Own",Gluten-Free Pizza,15.99,,
+I10,Lasagna,Pasta,13.99,,
+I11,Medium Holiday Combo,Seasonal Combo,24.99,,Nov 1 - Dec 31
+I12,BOGO50 Large Pizza (2 pizzas),Value Deal,26.99,,
+I13,White Pizza (Large),Specialty Pizza,18.99,,
+I14,"12"" GF Cauliflower Crust - Specialty/Gourmet",Gluten-Free Pizza,18.99,2026-06-01,
+I15,BBQ Chicken Pizza (Large),Specialty Pizza,19.99,,
+I16,Lunch Combo (Mon-Thu 11am-2pm),Lunch Combo,9.99,,"Mon-Thu, 11am-2pm"

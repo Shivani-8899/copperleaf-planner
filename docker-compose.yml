@@ -1,0 +1,87 @@
+# Local stack that mirrors the AWS design:
+#   db-primary + db-replica (streaming replication)   ~ RDS Multi-AZ primary + read replica
+#   backend-1 + backend-2 (same image)                ~ ECS Fargate tasks in two availability zones
+#   web (nginx: static files + API load balancer)     ~ CloudFront + Application Load Balancer
+# Start:  python tools/setup_env.py   (creates .env with random secrets)  ->  docker compose up --build
+# Then open http://localhost:8088  (change WEB_PORT in .env if 8088 is taken on your computer)
+name: copperleaf
+
+x-backend: &backend
+  build: { context: ., dockerfile: backend/Dockerfile }
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@db-primary:5432/copperleaf
+    DATABASE_READ_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@db-replica:5432/copperleaf
+    CORS_ORIGINS: http://localhost:${WEB_PORT:-8088}
+  depends_on:
+    loader:
+      condition: service_completed_successfully
+
+services:
+  db-primary:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: copperleaf
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD}
+    command: ["postgres", "-c", "wal_level=replica", "-c", "max_wal_senders=10", "-c", "hot_standby=on"]
+    volumes:
+      - pg_primary:/var/lib/postgresql/data
+      - ./infra/postgres/primary-init.sh:/docker-entrypoint-initdb.d/10-replication.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d copperleaf"]
+      interval: 5s
+      retries: 20
+
+  db-replica:
+    image: postgres:16
+    restart: unless-stopped
+    user: postgres
+    environment:
+      PGDATA: /var/lib/postgresql/data
+      POSTGRES_USER: postgres
+      PRIMARY_HOST: db-primary
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD}
+    entrypoint: ["bash", "/replica-entrypoint.sh"]
+    volumes:
+      - pg_replica:/var/lib/postgresql/data
+      - ./infra/postgres/replica-entrypoint.sh:/replica-entrypoint.sh:ro
+    depends_on:
+      db-primary:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 30
+
+  loader:   # one-off job: creates the schema and loads the CSVs the first time (skips if data exists)
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db-primary:5432/copperleaf
+    command: ["python", "-m", "scripts.load_data", "--data-dir", "/app/data", "--schema", "/app/db/schema.sql", "--if-empty"]
+    depends_on:
+      db-primary:
+        condition: service_healthy
+    restart: "no"
+
+  backend-1:
+    <<: *backend
+  backend-2:
+    <<: *backend
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8088}:80"     # 8088 avoids the common 8080 clash with Java/Spring/Tomcat apps
+    depends_on:
+      - backend-1
+      - backend-2
+
+volumes:
+  pg_primary:
+  pg_replica:

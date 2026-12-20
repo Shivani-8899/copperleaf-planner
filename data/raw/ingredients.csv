@@ -1,0 +1,20 @@
+ingredient_id,ingredient_name,unit,unit_cost,supplier,lead_time_days,shelf_life_days,case_size
+D_S,Dough ball - small,each,0.45,Main Distributor,2,7,24
+D_M,Dough ball - medium,each,0.6,Main Distributor,2,7,24
+D_L,Dough ball - large,each,0.8,Main Distributor,2,7,24
+D_XL,Dough ball - x-large,each,1.0,Main Distributor,2,7,24
+GF_CRUST,"12"" cauliflower crust (frozen)",each,2.75,Main Distributor,2,60,12
+MOZZ,"Mozzarella, shredded",lb,3.2,Main Distributor,2,14,20
+FETA,"Feta, crumbled",lb,5.5,Main Distributor,2,21,5
+RICOTTA,Ricotta,lb,3.4,Main Distributor,2,10,5
+SAUCE,Pizza sauce,lb,1.1,Main Distributor,2,10,30
+BBQ,BBQ sauce,lb,1.6,Main Distributor,2,30,8
+GARLIC_BTR,Garlic butter,lb,2.6,Main Distributor,2,14,5
+PEPP,Pepperoni,lb,4.8,Main Distributor,2,21,10
+SAUS,Italian sausage,lb,3.9,Main Distributor,2,9,10
+CHICK,Grilled chicken,lb,4.5,Main Distributor,2,7,5
+VEG_MIX,Prepped veg (peppers/onions/mushrooms),lb,2.2,Main Distributor,2,7,10
+OLIVES,Black olives,lb,2.8,Main Distributor,2,21,6
+LETTUCE,"Romaine, chopped",lb,1.9,Main Distributor,2,8,10
+TOMATO,"Tomatoes, diced",lb,1.7,Main Distributor,2,7,5
+LASAGNA,Lasagna portion (prepared),each,3.1,Main Distributor,2,7,6

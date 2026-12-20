@@ -1,0 +1,31 @@
+import pandas as pd, numpy as np, sys
+o=sys.argv[1] if len(sys.argv)>1 else 'output'
+s=pd.read_csv(f'{o}/sales_daily.csv'); ld=pd.read_csv(f'{o}/location_daily.csv'); inv=pd.read_csv(f'{o}/inventory_daily.csv'); ak=pd.read_csv(f'{o}/answer_key_true_demand.csv'); ing=pd.read_csv(f'{o}/ingredients.csv')
+print('rows sales/location_daily/inventory:', len(s), len(ld), len(inv))
+print('avg units per location per day, by item:'); print(s.groupby('item_id').units_sold.mean().round(1).to_dict())
+ld['dow']=pd.to_datetime(ld.date).dt.day_name()
+g=ld.groupby('dow')[['net_sales','orders','guests']].mean()
+print('weekday index vs Thursday:'); print((g/g.loc['Thursday']).round(2))
+ld['m']=pd.to_datetime(ld.date).dt.month
+print('month sales index:', (ld.groupby('m').net_sales.mean()/ld.net_sales.mean()).round(2).to_dict())
+print('stockout rows %:', round(100*s.stockout_flag.mean(),2), '| lost units %:', round(100*ak.lost_sales_units.sum()/ak.true_demand.sum(),2))
+print('stockout % by item:', s.groupby('item_id').stockout_flag.mean().mul(100).round(1).to_dict())
+print('inventory balance max abs error:', inv.balance_check.abs().max())
+inv=inv.merge(ing[['ingredient_id','unit_cost']])
+print('waste % of received $:', round(100*(inv.waste*inv.unit_cost).sum()/(inv.received*inv.unit_cost).sum(),2))
+print('waste % by ingredient:', (inv.groupby('ingredient_id').waste.sum()/inv.groupby('ingredient_id').received.sum()*100).round(1).to_dict())
+print('missing units_sold rows:', s.units_sold.isna().sum(), f'({100*s.units_sold.isna().mean():.2f}%)')
+s['d']=pd.to_datetime(s.date); ak['d']=pd.to_datetime(ak.date)
+for pid in ['P01','P02','P04','P07','P09']:
+    r=ak.merge(s[['date','location_id','item_id','promo_id']])
+    rr=r[r.promo_id==pid]; it=rr.item_id.iloc[0]; st=rr.d.min()
+    pre=ak[(ak.item_id==it)&(ak.d>=st-pd.Timedelta(days=28))&(ak.d<st)].true_demand.mean()
+    print(pid,it,'promo lift (true demand) vs prior 4 wks:', round(rr.true_demand.mean()/pre,2) if pre>0 else 'new item')
+print('I14 weekly avg units ramp:', s[s.item_id=='I14'].groupby(pd.Grouper(key='d',freq='W')).units_sold.mean().head(9).round(1).tolist())
+print('total net sales $M:', round(s.net_sales.sum()/1e6,2))
+b=s[s.item_id=='I12'].groupby(['date','location_id']).units_sold.sum().reset_index().merge(ld[['date','location_id','orders']])
+print('BOGO limit (one per check) violations:', int((b.units_sold>b.orders).sum()))
+print('Lunch Combo sold on:', sorted(pd.to_datetime(s[s.item_id=='I16'].date).dt.day_name().unique()))
+print('Holiday Combo months:', sorted(pd.to_datetime(s[s.item_id=='I11'].date).dt.month.unique().tolist()))
+inv2=pd.read_csv(f'{o}/inventory_daily.csv'); inv2=inv2[inv2.received>0]
+print('Delivery days:', sorted(pd.to_datetime(inv2.date).dt.day_name().unique()))
